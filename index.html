@@ -30,7 +30,6 @@
             /* background: #71b8ff; */
             color: #ada8a8;
             z-index: 1;
-            overflow-x: hidden;
         }
 
         /* --- Bubble Container --- */
@@ -212,10 +211,12 @@
                 opacity 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
                 transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
             padding: 30px 24px;
-            background: #ffffff;
-            border-radius: 24px;
-            border: 1px solid #f2f2f2;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.03);
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.17);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(12.5px);
+            -webkit-backdrop-filter: blur(12.5px);
             will-change: transform, opacity;
         }
 
@@ -246,12 +247,12 @@
 
         /* Sticky Bottom Navigation Bar */
         .bottom-nav {
-
             background: rgba(255, 255, 255, 0.08);
             border-radius: 16px;
             box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-            backdrop-filter: blur(12.5px);
-            -webkit-backdrop-filter: blur(12.5px);
+            backdrop-filter: blur(20px);
+            /* Premium frosty glass look */
+            -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(255, 255, 255, 0.17);
 
             position: fixed;
@@ -260,16 +261,9 @@
             transform: translateX(-50%) translateY(10px);
             width: calc(100% - 40px);
             max-width: 400px;
-            /* background: rgba(255, 255, 255, 0.85); */
-            backdrop-filter: blur(20px);
-            /* Premium frosty glass look */
-            -webkit-backdrop-filter: blur(20px);
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             padding: 6px;
-            /* border-radius: 40px; */
-            /* border: 1px solid rgba(0, 0, 0, 0.05); */
-            /* box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08); */
             z-index: 9999;
             opacity: 0;
             visibility: hidden;
@@ -288,12 +282,11 @@
         }
 
         .tab-btn {
-
             background: transparent;
             border: none;
             font-size: 0.95rem;
             font-weight: 500;
-            color: #777777;
+            color: rgba(255, 255, 255, 0.65);
             cursor: pointer;
             padding: 13px 5px;
             border-radius: 35px;
@@ -317,30 +310,18 @@
 
         /* Active styling */
         .tab-btn.active {
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.14);
             border-radius: 16px;
             box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
             backdrop-filter: blur(12.5px);
             -webkit-backdrop-filter: blur(12.5px);
             border: 1px solid rgba(255, 255, 255, 0.17);
-
-            color: #111111;
-            /* background-color: #ffffff; */
-            /* box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); */
+            color: #ffffff;
             font-weight: 600;
         }
 
         .tab-btn.active::after {
-            background: #111111;
-        }
-
-        .section-content {
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 16px;
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-            backdrop-filter: blur(12.5px);
-            -webkit-backdrop-filter: blur(12.5px);
-            border: 1px solid rgba(255, 255, 255, 0.17);
+            background: #ffffff;
         }
 
         /* song */
@@ -628,27 +609,7 @@
 
         document.addEventListener("click", (e) => {
             if (!container1) return;
-
-            // Create a new div for the ripple
-            const ripple = document.createElement("div");
-            ripple.classList.add("ripple");
-
-            // Get exact click coordinates
-            const x = e.clientX;
-            const y = e.clientY;
-
-            // Position the ripple where clicked
-            ripple.style.left = `${x}px`;
-            ripple.style.top = `${y}px`;
-
-            // Add to the container
-            container1.appendChild(ripple);
-            createLightflowBurst(x, y);
-
-            // Remove the ripple after animation completes
-            setTimeout(() => {
-                ripple.remove();
-            }, 600);
+            createLightflowBurst(e.clientX, e.clientY);
         });
 
         // rain effect start
@@ -800,7 +761,10 @@
                         }
                     });
 
-                    audio.play();
+                    audio.play().catch(() => {
+                        btn.textContent = '▶';
+                        btn.classList.remove('playing');
+                    });
                     btn.textContent = '⏸';
                     btn.classList.add('playing');
                 } else {
