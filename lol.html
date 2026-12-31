@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            /* Prevents text selection text while swiping */
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px 16px;
+            overflow: hidden;
+            /* Prevents scroll bounce during swipe */
+            font-family: 'Courier New', Courier, monospace;
+            background: #002527;
+            /* background: #71b8ff; */
+            color: #ada8a8;
+            z-index: 1;
+            overflow-x: hidden;
+        }
+
+        /* --- Bubble Container --- */
+        .bubble-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            /* Keeps bubbles behind content */
+            pointer-events: none;
+            /* Allows clicks to pass through to content */
+            overflow: hidden;
+        }
+
+        /* --- Individual Bubble Styling --- */
+        .bubble {
+            position: absolute;
+            border-radius: 50%;
+            /* Iridescent/soap bubble gradient effect */
+            background: radial-gradient(circle at 30% 30%,
+                    rgba(255, 255, 255, 0.8) 0%,
+                    rgba(255, 255, 255, 0.3) 20%,
+                    rgba(255, 255, 255, 0.1) 50%,
+                    rgba(255, 255, 255, 0.05) 80%);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow:
+                inset 0 0 20px rgba(255, 255, 255, 0.2),
+                0 0 15px rgba(255, 255, 255, 0.1);
+            opacity: 0;
+            animation: floatRandom linear infinite;
+            will-change: transform, opacity;
+            /* Optimizes animation performance */
+        }
+
+        /* --- Animation Keyframes --- */
+        @keyframes floatRandom {
+            0% {
+                transform: translate3d(0, 0, 0) scale(0.8);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 0.8;
+                /* Fade in */
+            }
+
+            50% {
+                transform: translate3d(var(--mid-x), var(--mid-y), 0) scale(1);
+            }
+
+            90% {
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: translate3d(var(--move-x), var(--move-y), 0) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        /* --- Foreground Content (Demo) --- */
+        .content {
+            position: relative;
+            z-index: 1;
+            /* Keeps text above bubbles */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .content h1 {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .content p {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            max-width: 600px;
+        }
+
+
+
+
+        canvas {
+            display: block;
+        }
+
+        #rainCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* mouse effect */
+        .click-effect-container {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            pointer-events: none;
+        }
+
+        /* .ripple {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: expandEffect 0.6s ease-out;
+} */
+
+        .lightflow-click {
+            position: absolute;
+            width: var(--size);
+            height: var(--size);
+            object-fit: contain;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            animation: lightflowPop 900ms ease-out forwards;
+        }
+
+        /* @keyframes expandEffect {
+  0% {
+    width: 0px;
+    height: 0px;
+    opacity: 1;
+  }
+  100% {
+    width: 200px;
+    height: 200px;
+    opacity: 0;
+  }
+} */
+
+        @keyframes lightflowPop {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+            }
+
+            15% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--fly-x)), calc(-50% + var(--fly-y))) scale(1.15) rotate(var(--spin));
+            }
+        }
+
+        /* main content */
+
+        /* Container for content */
+        .container3 {
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Section Display and Animation */
+        .section-content {
+            display: none;
+            opacity: 0;
+            transform: translateY(10px) scale(0.97);
+            transition:
+                opacity 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+                transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+            padding: 30px 24px;
+            background: #ffffff;
+            border-radius: 24px;
+            border: 1px solid #f2f2f2;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.03);
+            will-change: transform, opacity;
+        }
+
+        .section-content.active-section {
+            display: block;
+            animation: smoothReveal 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes smoothReveal {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        h2 {
+            margin-bottom: 14px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        p {
+            line-height: 1.6;
+            color: #555555;
+            font-size: 1.05rem;
+        }
+
+        /* Sticky Bottom Navigation Bar */
+        .bottom-nav {
+
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(12.5px);
+            -webkit-backdrop-filter: blur(12.5px);
+            border: 1px solid rgba(255, 255, 255, 0.17);
+
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            width: calc(100% - 40px);
+            max-width: 400px;
+            /* background: rgba(255, 255, 255, 0.85); */
+            backdrop-filter: blur(20px);
+            /* Premium frosty glass look */
+            -webkit-backdrop-filter: blur(20px);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            padding: 6px;
+            /* border-radius: 40px; */
+            /* border: 1px solid rgba(0, 0, 0, 0.05); */
+            /* box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08); */
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition:
+                opacity 0.3s ease,
+                transform 0.3s ease,
+                visibility 0.3s ease;
+        }
+
+        body.show-nav .bottom-nav {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .tab-btn {
+
+            background: transparent;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #777777;
+            cursor: pointer;
+            padding: 13px 5px;
+            border-radius: 35px;
+            transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        /* Tiny accent dot inside menu items */
+        .tab-btn::after {
+            content: "";
+            width: 4px;
+            height: 4px;
+            background: transparent;
+            border-radius: 50%;
+            transition: background-color 0.25s;
+        }
+
+        /* Active styling */
+        .tab-btn.active {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(12.5px);
+            -webkit-backdrop-filter: blur(12.5px);
+            border: 1px solid rgba(255, 255, 255, 0.17);
+
+            color: #111111;
+            /* background-color: #ffffff; */
+            /* box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); */
+            font-weight: 600;
+        }
+
+        .tab-btn.active::after {
+            background: #111111;
+        }
+
+        .section-content {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(12.5px);
+            -webkit-backdrop-filter: blur(12.5px);
+            border: 1px solid rgba(255, 255, 255, 0.17);
+        }
+
+        /* song */
+        .custom-btn {
+            /* From https://css.glass */
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(12.5px);
+            -webkit-backdrop-filter: blur(12.5px);
+            border: 1px solid rgba(255, 255, 255, 0.17);
+            /* background-color: #4f46e5; */
+            /* Indigo background */
+            color: white;
+            /* border: none; */
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            /* border-radius: 50px; */
+            /* Pill shape */
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            /* box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); */
+        }
+
+        /* Hover effect
+        .custom-btn:hover {
+            background-color: #343342;
+        } */
+
+        /* Click/press effect */
+        .custom-btn:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+
+<body class="show-nav">
+    <!-- mouse effect -->
+    <div class="click-effect-container"></div>
+    <!-- rain effect -->
+    <canvas id="rainCanvas"></canvas>
+
+    <!-- Container for the bubbles -->
+    <div class="bubble-container" id="bubbleContainer"></div>
+
+    <!-- main -->
+    <!-- main page -->
+    <div class="container3" id="swipe-zone">
+        <!-- Section 1 -->
+        <div id="section1" class="section-content active-section">
+            <h2>you have been part my life in 2026, you are always special to me, as a friend umm., aaste en type madodu
+                gothila</h2>
+            <audio class="bg-music" src="/audio/2907476812969754.mp3"></audio>
+
+            <button type="button" class="custom-btn audio-toggle">
+                ▶
+            </button>
+        </div>
+
+        <!-- Section 2 -->
+        <div id="section2" class="section-content">
+            <h2>You gave me unforgettable memories, and even though our chapter ended, they'll stay with me forever.
+            </h2>
+            <audio class="bg-music" src="./audio/1706715623737566.mp3"></audio>
+
+            <button type="button" class="custom-btn audio-toggle">
+                ▶
+            </button>
+        </div>
+
+        <!-- Section 3 -->
+        <div id="section3" class="section-content">
+            <h2>I'm sorry for making mistakes and messing up—it shouldn't have happened, even though it did. Either way,
+                thank you for everything.</h2>
+            <audio class="bg-music" src="./audio/1892122525090701.mp3"></audio>
+
+            <button type="button" class="custom-btn audio-toggle">
+                ▶
+            </button>
+        </div>
+
+        <!-- Section 4 -->
+        <div id="section4" class="section-content">
+            <h2>I pray god your 2027 filled is with happiness, opportunity, peace of mind, and the strength you've been
+                working toward</h2>
+            <audio class="bg-music" src="./audio/2619144118584103.mp3"></audio>
+
+            <button type="button" class="custom-btn audio-toggle">
+                ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- Sticky Floating Menu at the Bottom -->
+    <nav class="bottom-nav">
+        <button class="tab-btn active" id="btn-section1" onclick="switchSection('section1')">
+            umm
+        </button>
+        <button class="tab-btn" id="btn-section2" onclick="switchSection('section2')">
+            hmm
+        </button>
+        <button class="tab-btn" id="btn-section3" onclick="switchSection('section3')">
+            uhh
+        </button>
+        <button class="tab-btn" id="btn-section4" onclick="switchSection('section4')">
+            uff
+        </button>
+    </nav>
+
+
+    <script>
+
+        // --- Bubble Generator Script ---
+        const container2 = document.getElementById("bubbleContainer");
+        const numberOfBubbles = 35; // Adjust this number to make it more or less dense
+
+        function setBubbleMotion(bubble, moveX, moveY, unitX, unitY) {
+            bubble.style.setProperty("--move-x", `${moveX}${unitX}`);
+            bubble.style.setProperty("--move-y", `${moveY}${unitY}`);
+            bubble.style.setProperty("--mid-x", `${moveX / 2}${unitX}`);
+            bubble.style.setProperty("--mid-y", `${moveY / 2}${unitY}`);
+        }
+
+        function createBubble() {
+            const bubble = document.createElement("div");
+            bubble.classList.add("bubble");
+
+            // 1. Random Size (between 15px and 80px)
+            const size = Math.random() * 65 + 15 + "px";
+            bubble.style.width = size;
+            bubble.style.height = size;
+
+            const edge = Math.floor(Math.random() * 4);
+            const sidePosition = Math.random() * 100 + "%";
+            const driftX = Math.random() * 80 - 40;
+            const driftY = Math.random() * 80 - 40;
+
+            if (edge === 0) {
+                bubble.style.left = sidePosition;
+                bubble.style.top = "-120px";
+                setBubbleMotion(bubble, driftX, 125, "vw", "vh");
+            } else if (edge === 1) {
+                bubble.style.left = "calc(100% + 120px)";
+                bubble.style.top = sidePosition;
+                setBubbleMotion(bubble, -125, driftY, "vw", "vh");
+            } else if (edge === 2) {
+                bubble.style.left = sidePosition;
+                bubble.style.top = "calc(100% + 120px)";
+                setBubbleMotion(bubble, driftX, -125, "vw", "vh");
+            } else {
+                bubble.style.left = "-120px";
+                bubble.style.top = sidePosition;
+                setBubbleMotion(bubble, 125, driftY, "vw", "vh");
+            }
+
+            // 3. Random Animation Duration (between 8s and 20s)
+            const duration = Math.random() * 12 + 8 + "s";
+            bubble.style.animationDuration = duration;
+
+            // 4. Random Delay (so they don't all start at the exact same time)
+            const delay = Math.random() * 2 + "s";
+            bubble.style.animationDelay = delay;
+
+            container2.appendChild(bubble);
+        }
+
+        // Generate the bubbles on page load
+        if (container2) {
+            for (let i = 0; i < numberOfBubbles; i++) {
+                createBubble();
+            }
+        }
+
+        // Track the current section sequence
+        const sectionOrder = ["section1", "section2", "section3", "section4"];
+        let currentIndex = 0;
+
+        // Trigger micro-vibration feel
+        function triggerHaptic() {
+            if ("vibrate" in navigator) {
+                navigator.vibrate(12); // Short crisp tap profile
+            }
+        }
+
+        // Logic to switch sections smoothly
+        function switchSection(sectionId, autoHaptic = true) {
+            const TargetIndex = sectionOrder.indexOf(sectionId);
+            if (TargetIndex === -1 || TargetIndex === currentIndex) return;
+
+            currentIndex = TargetIndex;
+
+            if (autoHaptic) triggerHaptic();
+
+            // Hide previous contents
+            document.querySelectorAll(".section-content").forEach((sec) => {
+                sec.classList.remove("active-section");
+            });
+
+            // Neutralize button styles
+            document.querySelectorAll(".tab-btn").forEach((btn) => {
+                btn.classList.remove("active");
+            });
+
+            // Activate chosen assets
+            document.getElementById(sectionId).classList.add("active-section");
+            document.getElementById(`btn-${sectionId}`).classList.add("active");
+        }
+
+        // Touch gesture parameters
+        let touchStartX = 0;
+        let touchEndX = 0;
+        const minSwipeDistance = 60; // minimum distance in pixels to count as swipe
+
+        const swipeZone = document.getElementById("swipe-zone");
+
+        if (swipeZone) {
+            swipeZone.addEventListener(
+                "touchstart",
+                (e) => {
+                    touchStartX = e.changedTouches[0].screenX;
+                },
+                { passive: true },
+            );
+
+            swipeZone.addEventListener(
+                "touchend",
+                (e) => {
+                    touchEndX = e.changedTouches[0].screenX;
+                    handleSwipe();
+                },
+                { passive: true },
+            );
+        }
+
+        function handleSwipe() {
+            const difference = touchStartX - touchEndX;
+
+            if (Math.abs(difference) > minSwipeDistance) {
+                if (difference > 0) {
+                    // Swiped Left -> Move forward
+                    if (currentIndex < sectionOrder.length - 1) {
+                        switchSection(sectionOrder[currentIndex + 1]);
+                    }
+                } else {
+                    // Swiped Right -> Move backward
+                    if (currentIndex > 0) {
+                        switchSection(sectionOrder[currentIndex - 1]);
+                    }
+                }
+            }
+        }
+
+        // mouse effect
+        const container1 = document.querySelector(".click-effect-container");
+
+        function createLightflowBurst(x, y) {
+            if (!container1) return;
+
+            const imageCount = Math.floor(Math.random() * 2) + 2;
+
+            for (let i = 0; i < imageCount; i++) {
+                const lightflow = document.createElement("img");
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 80 + 35;
+                const size = Math.random() * 42 + 38;
+
+                lightflow.src = "resource/tulip.svg";
+                lightflow.alt = "";
+                lightflow.classList.add("lightflow-click");
+                lightflow.style.left = `${x}px`;
+                lightflow.style.top = `${y}px`;
+                lightflow.style.setProperty("--size", `${size}px`);
+                lightflow.style.setProperty("--fly-x", `${Math.cos(angle) * distance}px`);
+                lightflow.style.setProperty("--fly-y", `${Math.sin(angle) * distance}px`);
+                lightflow.style.setProperty("--spin", `${Math.random() * 240 - 120}deg`);
+
+                container1.appendChild(lightflow);
+
+                setTimeout(() => {
+                    lightflow.remove();
+                }, 900);
+            }
+        }
+
+        document.addEventListener("click", (e) => {
+            if (!container1) return;
+
+            // Create a new div for the ripple
+            const ripple = document.createElement("div");
+            ripple.classList.add("ripple");
+
+            // Get exact click coordinates
+            const x = e.clientX;
+            const y = e.clientY;
+
+            // Position the ripple where clicked
+            ripple.style.left = `${x}px`;
+            ripple.style.top = `${y}px`;
+
+            // Add to the container
+            container1.appendChild(ripple);
+            createLightflowBurst(x, y);
+
+            // Remove the ripple after animation completes
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        });
+
+        // rain effect start
+        const canvas = document.getElementById('rainCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        const drops = [];
+        const splashes = [];
+
+        // Configuration
+        const config = {
+            dropCount: 500,
+            wind: 1.5, // Horizontal drift
+            minSpeed: 10,
+            maxSpeed: 22,
+            minLength: 10,
+            maxLength: 25
+        };
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Drop {
+            constructor() {
+                this.reset(true);
+            }
+
+            reset(initial = false) {
+                this.x = Math.random() * (width + 200) - 100;
+                this.y = initial ? Math.random() * height : -50;
+                // Depth factor (0.2 to 1) controls speed, length, and opacity
+                this.z = Math.random() * 0.8 + 0.2;
+                this.speed = (config.minSpeed + Math.random() * (config.maxSpeed - config.minSpeed)) * this.z;
+                this.length = (config.minLength + Math.random() * (config.maxLength - config.minLength)) * this.z;
+                this.opacity = 0.15 + this.z * 0.45;
+                this.thickness = 1 + this.z * 1.2;
+            }
+
+            update() {
+                this.y += this.speed;
+                this.x += config.wind * this.z;
+
+                // Trigger splash and reset when hitting the bottom
+                if (this.y > height) {
+                    if (this.z > 0.6 && Math.random() > 0.4) {
+                        createSplash(this.x, height);
+                    }
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + config.wind * this.z, this.y + this.length);
+                ctx.strokeStyle = `rgba(174, 194, 224, ${this.opacity})`;
+                ctx.lineWidth = this.thickness;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+        }
+
+        class Splash {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = -(Math.random() * 3 + 1.5);
+                this.gravity = 0.25;
+                this.alpha = 0.7;
+                this.radius = Math.random() * 1.5 + 0.5;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.alpha -= 0.03;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(174, 194, 224, ${Math.max(0, this.alpha)})`;
+                ctx.fill();
+            }
+        }
+
+        function createSplash(x, y) {
+            const particleCount = Math.floor(Math.random() * 3) + 2;
+            for (let i = 0; i < particleCount; i++) {
+                splashes.push(new Splash(x, y));
+            }
+        }
+
+        // Initialize raindrops
+        for (let i = 0; i < config.dropCount; i++) {
+            drops.push(new Drop());
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < drops.length; i++) {
+                drops[i].update();
+                drops[i].draw();
+            }
+
+            for (let i = splashes.length - 1; i >= 0; i--) {
+                splashes[i].update();
+                splashes[i].draw();
+                if (splashes[i].alpha <= 0) {
+                    splashes.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+
+        // song
+        const audioSections = document.querySelectorAll('.section-content');
+
+        audioSections.forEach((section) => {
+            const audio = section.querySelector('.bg-music');
+            const btn = section.querySelector('.audio-toggle');
+            if (!audio || !btn) return;
+
+            btn.addEventListener('click', () => {
+                if (audio.paused) {
+                    // Pause any other playing track first
+                    audioSections.forEach((other) => {
+                        const otherAudio = other.querySelector('.bg-music');
+                        const otherBtn = other.querySelector('.audio-toggle');
+                        if (otherAudio && otherAudio !== audio) {
+                            otherAudio.pause();
+                        }
+                        if (otherBtn && otherBtn !== btn) {
+                            otherBtn.textContent = '▶';
+                            otherBtn.classList.remove('playing');
+                        }
+                    });
+
+                    audio.play();
+                    btn.textContent = '⏸';
+                    btn.classList.add('playing');
+                } else {
+                    audio.pause();
+                    btn.textContent = '▶';
+                    btn.classList.remove('playing');
+                }
+            });
+
+            // Reset the button automatically when the audio finishes
+            audio.addEventListener('ended', () => {
+                btn.textContent = '▶';
+                btn.classList.remove('playing');
+            });
+        });
+    </script>
+</body>
+
+</html>
